@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}History & Reports{% endblock %}
+{% block page_title %}History &amp; Reports{% endblock %}
+{% block page_subtitle %}Persistent SQLite records with CSV export for crop predictions and simulated sensors{% endblock %}
+
+{% block content %}
+<!-- Summary & Export Header -->
+<div class="agro-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div class="d-flex flex-wrap gap-3 align-items-center">
+    <span class="badge bg-success-subtle text-success-emphasis fs-6 px-3 py-2">
+      <i class="bi bi-flower1 me-1"></i>{{ predictions|length }} Crop Predictions
+    </span>
+    <span class="badge bg-warning-subtle text-warning-emphasis fs-6 px-3 py-2">
+      <i class="bi bi-broadcast me-1"></i>{{ sensors|length }} Simulated Readings
+    </span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('export_predictions_csv') }}" class="btn btn-sm btn-agro">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Predictions CSV
+    </a>
+    <a href="{{ url_for('export_sensors_csv') }}" class="btn btn-sm btn-outline-agro">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Sensors CSV
+    </a>
+  </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-pills mb-3" id="historyTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="pred-tab" data-bs-toggle="pill" data-bs-target="#pred-pane" type="button" role="tab">
+      <i class="bi bi-cpu me-1"></i>Crop Prediction History
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="sensor-tab" data-bs-toggle="pill" data-bs-target="#sensor-pane" type="button" role="tab">
+      <i class="bi bi-activity me-1"></i>Simulated Sensor History
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- Crop Predictions Tab -->
+  <div class="tab-pane fade show active" id="pred-pane" role="tabpanel">
+    <div class="agro-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Crop Prediction Records</h6>
+        <input type="text" id="predSearch" class="form-control form-control-sm" style="max-width: 260px;"
+               placeholder="Filter by crop or value..." oninput="filterTable('predSearch', 'predHistoryTable')" />
+      </div>
+
+      {% if predictions %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle small mb-0" id="predHistoryTable">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Predicted Crop</th>
+                <th>Confidence</th>
+                <th>N</th>
+                <th>P</th>
+                <th>K</th>
+                <th>Temp (&deg;C)</th>
+                <th>Humidity (%)</th>
+                <th>pH</th>
+                <th>Rainfall (mm)</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in predictions %}
+              <tr>
+                <td>{{ p.id }}</td>
+                <td class="fw-bold text-success text-capitalize">{{ p.predicted_crop }}</td>
+                <td><span class="badge bg-success-subtle text-success-emphasis">{{ p.confidence }}%</span></td>
+                <td>{{ p.nitrogen|int }}</td>
+                <td>{{ p.phosphorus|int }}</td>
+                <td>{{ p.potassium|int }}</td>
+                <td>{{ p.temperature }}</td>
+                <td>{{ p.humidity }}</td>
+                <td>{{ p.ph }}</td>
+                <td>{{ p.rainfall }}</td>
+                <td class="text-muted">{{ p.created_at }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-4 text-muted">
+          No crop predictions recorded yet. Go to <a href="{{ url_for('predict') }}">Crop Prediction</a> to create one.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Simulated Sensors Tab -->
+  <div class="tab-pane fade" id="sensor-pane" role="tabpanel">
+    <div class="agro-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Simulated Sensor Reading Records</h6>
+          <small class="text-muted">All records below are software-simulated</small>
+        </div>
+        <input type="text" id="sensorSearch" class="form-control form-control-sm" style="max-width: 260px;"
+               placeholder="Filter by scenario or value..." oninput="filterTable('sensorSearch', 'sensorHistoryTable')" />
+      </div>
+
+      {% if sensors %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle small mb-0" id="sensorHistoryTable">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Soil Moisture (%)</th>
+                <th>Temperature (&deg;C)</th>
+                <th>Humidity (%)</th>
+                <th>Rainfall (mm)</th>
+                <th>Scenario</th>
+                <th>Type</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in sensors %}
+              <tr>
+                <td>{{ s.id }}</td>
+                <td class="fw-semibold text-primary">{{ s.soil_moisture }}%</td>
+                <td>{{ s.temperature }}&deg;C</td>
+                <td>{{ s.humidity }}%</td>
+                <td>{{ s.rainfall }} mm</td>
+                <td class="text-capitalize">{{ s.scenario }}</td>
+                <td><span class="badge bg-warning-subtle text-warning-emphasis">Simulated</span></td>
+                <td class="text-muted">{{ s.created_at }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No simulated sensor readings found.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

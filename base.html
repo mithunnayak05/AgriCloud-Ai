@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AgroCloud AI{% endblock %} | Smart Agriculture System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+  <!-- Desktop Sidebar -->
+  <aside class="agro-sidebar">
+    <a href="{{ url_for('dashboard') }}" class="agro-brand">
+      <div class="agro-brand-icon">
+        <i class="bi bi-flower1"></i>
+      </div>
+      <div>
+        <div class="fw-bold fs-5 lh-sm">AgroCloud AI</div>
+        <small class="text-white-50">Smart Agri Analytics</small>
+      </div>
+    </a>
+
+    <nav class="agro-nav">
+      <a href="{{ url_for('dashboard') }}" class="agro-nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span data-global-i18n="nav_dashboard">Dashboard</span>
+      </a>
+      <a href="{{ url_for('predict') }}" class="agro-nav-link {% if active_page == 'predict' %}active{% endif %}">
+        <i class="bi bi-cpu-fill"></i>
+        <span data-global-i18n="nav_predict">Crop Prediction</span>
+      </a>
+      <a href="{{ url_for('monitoring') }}" class="agro-nav-link {% if active_page == 'monitoring' %}active{% endif %}">
+        <i class="bi bi-activity"></i>
+        <span data-global-i18n="nav_monitoring">Smart Monitoring</span>
+      </a>
+      <a href="{{ url_for('irrigation') }}" class="agro-nav-link {% if active_page == 'irrigation' %}active{% endif %}">
+        <i class="bi bi-droplet-half"></i>
+        <span data-global-i18n="nav_irrigation">Irrigation Advisory</span>
+      </a>
+      <a href="{{ url_for('history') }}" class="agro-nav-link {% if active_page == 'history' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i>
+        <span data-global-i18n="nav_history">History &amp; Reports</span>
+      </a>
+    </nav>
+
+    <div class="agro-sidebar-footer">
+      {% if session.get('user') %}
+      <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-white border-opacity-10">
+        <span class="small text-white-50"><i class="bi bi-person-circle me-1"></i>{{ session.get('user') }}</span>
+        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light py-0 px-2" style="font-size: 0.75rem;">Logout</a>
+      </div>
+      {% endif %}
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-success-subtle text-success-emphasis">Software-Only Mode</span>
+      </div>
+      <div>Random Forest ML + SQLite</div>
+      <div>Simulated Telemetry Engine</div>
+    </div>
+  </aside>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start text-bg-success" tabindex="-1" id="mobileSidebar" style="background: #14532d !important;">
+    <div class="offcanvas-header border-bottom border-white border-opacity-10">
+      <h5 class="offcanvas-title fw-bold">
+        <i class="bi bi-flower1 me-2"></i>AgroCloud AI
+      </h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-2">
+      <a href="{{ url_for('dashboard') }}" class="agro-nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('predict') }}" class="agro-nav-link {% if active_page == 'predict' %}active{% endif %}">
+        <i class="bi bi-cpu-fill"></i><span>Crop Prediction</span>
+      </a>
+      <a href="{{ url_for('monitoring') }}" class="agro-nav-link {% if active_page == 'monitoring' %}active{% endif %}">
+        <i class="bi bi-activity"></i><span>Smart Monitoring</span>
+      </a>
+      <a href="{{ url_for('irrigation') }}" class="agro-nav-link {% if active_page == 'irrigation' %}active{% endif %}">
+        <i class="bi bi-droplet-half"></i><span>Irrigation Advisory</span>
+      </a>
+      <a href="{{ url_for('history') }}" class="agro-nav-link {% if active_page == 'history' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i><span>History &amp; Reports</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="agro-main">
+    <header class="agro-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+          <i class="bi bi-list"></i>
+        </button>
+        <div>
+          <h5 class="mb-0 fw-bold">{% block page_title %}Dashboard{% endblock %}</h5>
+          <small class="text-muted">{% block page_subtitle %}Smart Agriculture Monitoring &amp; Crop Prediction{% endblock %}</small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" id="globalLangToggle" class="btn btn-sm btn-outline-success fw-semibold" title="Switch English / Kannada">
+          ಕನ್ನಡ / EN
+        </button>
+        <button type="button" id="themeToggle" class="btn btn-sm btn-outline-secondary" title="Toggle Dark/Light Mode" aria-label="Toggle Dark Mode">
+          <i class="bi bi-moon-stars"></i>
+        </button>
+        <span class="simulated-pill">
+          <i class="bi bi-cpu"></i> Software-Only Simulation
+        </span>
+        <a href="{{ url_for('predict') }}" class="btn btn-sm btn-agro">
+          <i class="bi bi-plus-circle me-1"></i>Predict Crop
+        </a>
+      </div>
+    </header>
+
+    <main class="agro-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mb-3">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="px-4 py-3 border-top bg-white text-muted small d-flex flex-wrap justify-content-between align-items-center">
+      <span>AgroCloud AI &mdash; Smart Agriculture Monitoring &amp; Crop Prediction System (Software-Only AIML Project)</span>
+      <span>No physical hardware required &bull; Powered by Flask, Scikit-learn &amp; SQLite</span>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      if (localStorage.getItem("agro_theme") === "dark") {
+        root.setAttribute("data-theme", "dark");
+        if (btn) btn.innerHTML = '<i class="bi bi-sun"></i>';
+      }
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const isDark = root.getAttribute("data-theme") === "dark";
+          if (isDark) {
+            root.removeAttribute("data-theme");
+            localStorage.setItem("agro_theme", "light");
+            btn.innerHTML = '<i class="bi bi-moon-stars"></i>';
+          } else {
+            root.setAttribute("data-theme", "dark");
+            localStorage.setItem("agro_theme", "dark");
+            btn.innerHTML = '<i class="bi bi-sun"></i>';
+          }
+        });
+      }
+
+      const globalDict = {
+        en: {
+          nav_dashboard: "Dashboard",
+          nav_predict: "Crop Prediction",
+          nav_monitoring: "Smart Monitoring",
+          nav_irrigation: "Irrigation Advisory",
+          nav_history: "History & Reports"
+        },
+        kn: {
+          nav_dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+          nav_predict: "ಬೆಳೆ ಮುನ್ಸೂಚನೆ",
+          nav_monitoring: "ಸ್ಮಾರ್ಟ್ ಮೇಲ್ವಿಚಾರಣೆ",
+          nav_irrigation: "ನೀರಾವರಿ ಸಲಹೆ",
+          nav_history: "ಇತಿಹಾಸ ಮತ್ತು ವರದಿಗಳು"
+        }
+      };
+      function applyGlobalLang(lang) {
+        document.querySelectorAll("[data-global-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-global-i18n");
+          if (globalDict[lang] && globalDict[lang][k]) el.textContent = globalDict[lang][k];
+        });
+      }
+      let gLang = localStorage.getItem("agro_lang") || "en";
+      applyGlobalLang(gLang);
+      const langBtn = document.getElementById("globalLangToggle");
+      if (langBtn) {
+        langBtn.addEventListener("click", () => {
+          gLang = gLang === "en" ? "kn" : "en";
+          localStorage.setItem("agro_lang", gLang);
+          applyGlobalLang(gLang);
+          if (typeof toggleLang === "function") toggleLang();
+        });
+      }
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

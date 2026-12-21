@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Smart Monitoring{% endblock %}
+{% block page_title %}Smart Monitoring (Simulated Sensors){% endblock %}
+{% block page_subtitle %}Dynamic Python sensor simulation stored in SQLite with live Chart.js visualization{% endblock %}
+
+{% block content %}
+<!-- Simulated Data Notice -->
+<div class="alert alert-warning d-flex align-items-center gap-3 shadow-sm mb-4" role="alert">
+  <i class="bi bi-info-circle-fill fs-4"></i>
+  <div>
+    <strong>Software-Only Simulation:</strong> All soil moisture, temperature, humidity, and rainfall values below
+    are dynamically generated in Python by <code>simulator.py</code> and stored in SQLite. No physical sensors, ESP32, or Arduino hardware is used.
+  </div>
+</div>
+
+<!-- Controls Bar -->
+<div class="agro-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <label for="scenarioSelect" class="fw-semibold small mb-0">Simulation Scenario:</label>
+    <select id="scenarioSelect" class="form-select form-select-sm" style="width: auto;">
+      {% for key, info in scenarios.items() %}
+        <option value="{{ key }}">{{ info.label }}</option>
+      {% endfor %}
+    </select>
+
+    <button id="btnGenOne" type="button" class="btn btn-sm btn-agro" onclick="simulateReadings(1)">
+      <i class="bi bi-play-fill me-1"></i>Generate Reading
+    </button>
+    <button id="btnGenFive" type="button" class="btn btn-sm btn-outline-agro" onclick="simulateReadings(5)">
+      <i class="bi bi-collection-play me-1"></i>Generate Batch (5)
+    </button>
+  </div>
+
+  <div class="form-check form-switch mb-0">
+    <input class="form-check-input" type="checkbox" id="autoSimToggle" onchange="toggleAutoSim()" />
+    <label class="form-check-label small fw-semibold" for="autoSimToggle">Auto-Simulate (every 5s)</label>
+  </div>
+</div>
+
+<!-- Live KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="agro-kpi-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-muted small fw-medium">Soil Moisture</span>
+        <span class="simulated-pill">Simulated</span>
+      </div>
+      <div class="fs-2 fw-bold text-primary" id="kpiMoisture">{{ latest.soil_moisture if latest else '--' }}%</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="agro-kpi-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-muted small fw-medium">Temperature</span>
+        <span class="simulated-pill">Simulated</span>
+      </div>
+      <div class="fs-2 fw-bold text-danger" id="kpiTemp">{{ latest.temperature if latest else '--' }}&deg;C</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="agro-kpi-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-muted small fw-medium">Humidity</span>
+        <span class="simulated-pill">Simulated</span>
+      </div>
+      <div class="fs-2 fw-bold text-info-emphasis" id="kpiHumidity">{{ latest.humidity if latest else '--' }}%</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="agro-kpi-card">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-muted small fw-medium">Rainfall</span>
+        <span class="simulated-pill">Simulated</span>
+      </div>
+      <div class="fs-2 fw-bold text-success" id="kpiRainfall">{{ latest.rainfall if latest else '--' }} mm</div>
+    </div>
+  </div>
+</div>
+
+<!-- Monitoring Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="agro-card p-4">
+      <h6 class="fw-bold mb-1">Soil Moisture &amp; Humidity (Simulated)</h6>
+      <small class="text-muted d-block mb-3">Last 20 simulated readings</small>
+      <div class="chart-container">
+        <canvas id="moistureHumidityChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="agro-card p-4">
+      <h6 class="fw-bold mb-1">Temperature &amp; Rainfall (Simulated)</h6>
+      <small class="text-muted d-block mb-3">Last 20 simulated readings</small>
+      <div class="chart-container">
+        <canvas id="tempRainfallChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Readings Table -->
+<div class="agro-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">Recent Simulated Sensor Readings</h6>
+    <a href="{{ url_for('export_sensors_csv') }}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0" id="sensorTable">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Soil Moisture</th>
+          <th>Temperature</th>
+          <th>Humidity</th>
+          <th>Rainfall</th>
+          <th>Scenario</th>
+          <th>Source</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="sensorTableBody">
+        {% for r in readings %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td class="fw-semibold text-primary">{{ r.soil_moisture }}%</td>
+          <td>{{ r.temperature }}&deg;C</td>
+          <td>{{ r.humidity }}%</td>
+          <td>{{ r.rainfall }} mm</td>
+          <td><span class="badge bg-light text-dark text-capitalize">{{ r.scenario }}</span></td>
+          <td><span class="badge bg-warning-subtle text-warning-emphasis">Simulated</span></td>
+          <td class="text-muted">{{ r.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const initialChart = {{ chart_data | tojson }};
+  let autoSimTimer = null;
+
+  const mhChart = new Chart(document.getElementById("moistureHumidityChart"), {
+    type: "line",
+    data: {
+      labels: initialChart.labels,
+      datasets: [
+        {
+          label: "Soil Moisture (%)",
+          data: initialChart.soil_moisture,
+          borderColor: "#15803d",
+          backgroundColor: "rgba(21, 128, 61, 0.12)",
+          fill: true,
+          tension: 0.35
+        },
+        {
+          label: "Humidity (%)",
+          data: initialChart.humidity,
+          borderColor: "#0284c7",
+          fill: false,
+          tension: 0.35
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100 } }
+    }
+  });
+
+  const trChart = new Chart(document.getElementById("tempRainfallChart"), {
+    type: "bar",
+    data: {
+      labels: initialChart.labels,
+      datasets: [
+        {
+          label: "Rainfall (mm)",
+          data: initialChart.rainfall,
+          backgroundColor: "rgba(2, 132, 199, 0.45)",
+          borderColor: "#0284c7",
+          borderWidth: 1
+        },
+        {
+          type: "line",
+          label: "Temperature (°C)",
+          data: initialChart.temperature,
+          borderColor: "#ea580c",
+          backgroundColor: "#ea580c",
+          tension: 0.35
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  async function simulateReadings(count) {
+    const scenario = document.getElementById("scenarioSelect").value;
+    const res = await fetch("{{ url_for('api_simulate') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario, count })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+
+    // Update KPI cards
+    const latest = data.latest;
+    document.getElementById("kpiMoisture").textContent = `${latest.soil_moisture}%`;
+    document.getElementById("kpiTemp").innerHTML = `${latest.temperature}&deg;C`;
+    document.getElementById("kpiHumidity").textContent = `${latest.humidity}%`;
+    document.getElementById("kpiRainfall").textContent = `${latest.rainfall} mm`;
+
+    // Update Charts
+    mhChart.data.labels = data.chart.labels;
+    mhChart.data.datasets[0].data = data.chart.soil_moisture;
+    mhChart.data.datasets[1].data = data.chart.humidity;
+    mhChart.update();
+
+    trChart.data.labels = data.chart.labels;
+    trChart.data.datasets[0].data = data.chart.rainfall;
+    trChart.data.datasets[1].data = data.chart.temperature;
+    trChart.update();
+
+    // Prepend generated rows to table
+    const tbody = document.getElementById("sensorTableBody");
+    data.generated.forEach((r) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${r.id}</td>
+        <td class="fw-semibold text-primary">${r.soil_moisture}%</td>
+        <td>${r.temperature}&deg;C</td>
+        <td>${r.humidity}%</td>
+        <td>${r.rainfall} mm</td>
+        <td><span class="badge bg-light text-dark text-capitalize">${r.scenario}</span></td>
+        <td><span class="badge bg-warning-subtle text-warning-emphasis">Simulated</span></td>
+        <td class="text-muted">${r.timestamp}</td>
+      `;
+      tbody.prepend(tr);
+    });
+  }
+
+  function toggleAutoSim() {
+    const enabled = document.getElementById("autoSimToggle").checked;
+    if (enabled) {
+      autoSimTimer = setInterval(() => simulateReadings(1), 5000);
+    } else if (autoSimTimer) {
+      clearInterval(autoSimTimer);
+      autoSimTimer = null;
+    }
+  }
+</script>
+{% endblock %}
