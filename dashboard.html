@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block page_title %}Agriculture Overview Dashboard{% endblock %}
-{% block page_subtitle %}Real-time software telemetry, ML crop analytics, and irrigation status{% endblock %}
+{% block page_subtitle %}Live Open-Meteo weather, ML &amp; rule-based crop analytics, and irrigation status{% endblock %}
 
 {% block content %}
 <!-- Hero Banner -->
-<div class="agro-card p-4 mb-4 border-0" style="background: linear-gradient(135deg, #14532d 0%, #15803d 65%, #22c55e 100%); color: #fff;">
+<div class="agro-card p-4 mb-4 border-0" style="background: linear-gradient(135deg, #0b3b20 0%, #15803d 58%, #22c55e 100%); color: #fff; box-shadow: 0 14px 32px rgba(20, 83, 45, 0.22);">
   <div class="row align-items-center g-3">
     <div class="col-lg-8">
       <span class="badge bg-white text-success fw-semibold mb-2">
-        <i class="bi bi-stars me-1"></i>Random Forest ML &bull; Simulated Sensors
+        <i class="bi bi-cloud-check-fill me-1"></i>Live Weather API &bull; 35 Crops &bull; English &amp; ಕನ್ನಡ
       </span>
       <h3 class="fw-bold mb-2">Welcome to AgroCloud AI</h3>
-      <p class="mb-0 text-white-50">
-        A software-only smart agriculture platform combining Scikit-learn crop recommendation,
-        dynamic Python sensor simulation, threshold-based irrigation advisory, and persistent SQLite reporting.
+      <p class="mb-0" style="color: rgba(255,255,255,0.85);">
+        Smart agriculture decision support combining live Open-Meteo weather, bilingual India Crop Advisor (no NPK needed),
+        Random Forest ML crop prediction, manual/IoT field monitoring, and SQLite reporting.
       </p>
     </div>
     <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
-      <a href="{{ url_for('predict') }}" class="btn btn-light text-success fw-semibold">
-        <i class="bi bi-cpu me-1"></i>New Crop Prediction
+      <a href="{{ url_for('predict') }}" class="btn btn-light text-success fw-semibold shadow-sm">
+        <i class="bi bi-cpu me-1"></i>Crop Advisor / Predict
       </a>
       <a href="{{ url_for('monitoring') }}" class="btn btn-outline-light fw-semibold">
-        <i class="bi bi-activity me-1"></i>Simulate Sensors
+        <i class="bi bi-cloud-sun me-1"></i>Field Monitoring
       </a>
     </div>
   </div>
@@ -49,9 +49,9 @@
     <div class="agro-kpi-card">
       <div class="d-flex justify-content-between align-items-start">
         <div>
-          <div class="text-muted small fw-medium">Simulated Sensor Readings</div>
+          <div class="text-muted small fw-medium">Field Readings Logged</div>
           <div class="fs-2 fw-bold mt-1">{{ total_readings }}</div>
-          <div class="small text-warning-emphasis mt-1"><i class="bi bi-cpu me-1"></i>Software-generated</div>
+          <div class="small text-success mt-1"><i class="bi bi-cloud-check me-1"></i>Weather / Manual / IoT</div>
         </div>
         <div class="agro-kpi-icon" style="background: #fef9c3; color: #854d0e;">
           <i class="bi bi-broadcast"></i>
@@ -68,7 +68,7 @@
           <div class="fs-2 fw-bold mt-1">
             {% if latest_sensor %}{{ latest_sensor.soil_moisture }}%{% else %}--{% endif %}
           </div>
-          <div class="small text-muted mt-1">Simulated &bull; {{ latest_sensor.scenario|title if latest_sensor else 'N/A' }}</div>
+          <div class="small text-muted mt-1">Source: {{ latest_sensor.scenario|title if latest_sensor else 'N/A' }}</div>
         </div>
         <div class="agro-kpi-icon" style="background: #dbeafe; color: #1d4ed8;">
           <i class="bi bi-droplet-fill"></i>
@@ -90,7 +90,7 @@
             {% endif %}
           </div>
           <div class="small text-muted mt-1">
-            Rainfall: {{ latest_sensor.rainfall if latest_sensor else '--' }} mm (Sim)
+            Rainfall: {{ latest_sensor.rainfall if latest_sensor else '--' }} mm
           </div>
         </div>
         <div class="agro-kpi-icon" style="background: #ffedd5; color: #c2410c;">

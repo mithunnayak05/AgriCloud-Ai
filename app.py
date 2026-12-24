@@ -45,6 +45,8 @@ DEMO_USERS = {
     "farmer": "agro2026",
 }
 
+SENSOR_API_KEY = os.environ.get("AGRI_SENSOR_API_KEY", "agro-demo-key-2026")
+
 
 def login_required(view_func):
     @wraps(view_func)
@@ -685,6 +687,60 @@ def monitoring():
         scenarios=SCENARIO_BASELINES,
         chart_data=chart_data,
     )
+
+
+@app.route("/api/manual-sensor", methods=["POST"])
+@login_required
+def api_manual_sensor():
+    data = request.get_json(silent=True) or {}
+    try:
+        soil_moisture = float(data.get("soil_moisture", 45.0))
+        temperature = float(data.get("temperature", 26.0))
+        humidity = float(data.get("humidity", 60.0))
+        rainfall = float(data.get("rainfall", 0.0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "All values must be valid numbers."}), 400
+
+    db = get_db()
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    source_label = str(data.get("source", "manual")).strip() or "manual"
+    db.execute(
+        """
+        INSERT INTO sensor_readings (soil_moisture, temperature, humidity, rainfall, scenario, is_simulated, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (soil_moisture, temperature, humidity, rainfall, source_label, 0, ts),
+    )
+    db.commit()
+    return jsonify({"status": "saved", "created_at": ts, "source": source_label})
+
+
+@app.route("/api/sensor-data", methods=["POST"])
+def api_sensor_data():
+    api_key = request.headers.get("X-API-Key", "")
+    if api_key != SENSOR_API_KEY:
+        return jsonify({"error": "Invalid or missing X-API-Key header."}), 401
+
+    data = request.get_json(silent=True) or {}
+    try:
+        soil_moisture = float(data["soil_moisture"])
+        temperature = float(data["temperature"])
+        humidity = float(data["humidity"])
+        rainfall = float(data.get("rainfall", 0.0))
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Provide numeric soil_moisture, temperature, humidity (and optional rainfall)."}), 400
+
+    db = get_db()
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    db.execute(
+        """
+        INSERT INTO sensor_readings (soil_moisture, temperature, humidity, rainfall, scenario, is_simulated, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (soil_moisture, temperature, humidity, rainfall, "iot_sensor", 0, ts),
+    )
+    db.commit()
+    return jsonify({"status": "ingested", "created_at": ts})
 
 
 @app.route("/api/simulate", methods=["POST"])

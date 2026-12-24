@@ -1,39 +1,52 @@
 {% extends "base.html" %}
 {% block title %}Smart Monitoring{% endblock %}
-{% block page_title %}Smart Monitoring (Simulated Sensors){% endblock %}
-{% block page_subtitle %}Dynamic Python sensor simulation stored in SQLite with live Chart.js visualization{% endblock %}
+{% block page_title %}Smart Field Monitoring{% endblock %}
+{% block page_subtitle %}Live Open-Meteo weather, manual farmer entry, and IoT-ready sensor telemetry{% endblock %}
 
 {% block content %}
-<!-- Simulated Data Notice -->
-<div class="alert alert-warning d-flex align-items-center gap-3 shadow-sm mb-4" role="alert">
-  <i class="bi bi-info-circle-fill fs-4"></i>
-  <div>
-    <strong>Software-Only Simulation:</strong> All soil moisture, temperature, humidity, and rainfall values below
-    are dynamically generated in Python by <code>simulator.py</code> and stored in SQLite. No physical sensors, ESP32, or Arduino hardware is used.
+<!-- Live Weather API + Manual Farmer Entry -->
+<div class="agro-card p-3 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-cloud-sun text-success me-2"></i>Live Weather API &amp; Manual Farmer Entry</h6>
+    <span class="badge bg-success-subtle text-success-emphasis">Open-Meteo (No Key Needed)</span>
   </div>
-</div>
-
-<!-- Controls Bar -->
-<div class="agro-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-  <div class="d-flex flex-wrap align-items-center gap-2">
-    <label for="scenarioSelect" class="fw-semibold small mb-0">Simulation Scenario:</label>
-    <select id="scenarioSelect" class="form-select form-select-sm" style="width: auto;">
-      {% for key, info in scenarios.items() %}
-        <option value="{{ key }}">{{ info.label }}</option>
-      {% endfor %}
-    </select>
-
-    <button id="btnGenOne" type="button" class="btn btn-sm btn-agro" onclick="simulateReadings(1)">
-      <i class="bi bi-play-fill me-1"></i>Generate Reading
-    </button>
-    <button id="btnGenFive" type="button" class="btn btn-sm btn-outline-agro" onclick="simulateReadings(5)">
-      <i class="bi bi-collection-play me-1"></i>Generate Batch (5)
-    </button>
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">City / Village (Fetch Live Weather)</label>
+      <div class="input-group input-group-sm">
+        <input type="text" id="monCity" class="form-control" placeholder="e.g., Bengaluru, Pune, Mysuru" />
+        <button type="button" class="btn btn-success" onclick="fetchMonWeather()">Fetch Weather</button>
+      </div>
+    </div>
+    <div class="col-md-7 small text-muted" id="monWeatherStatus">
+      Enter a city to auto-fill temperature, humidity, and rainfall below.
+    </div>
   </div>
-
-  <div class="form-check form-switch mb-0">
-    <input class="form-check-input" type="checkbox" id="autoSimToggle" onchange="toggleAutoSim()" />
-    <label class="form-check-label small fw-semibold" for="autoSimToggle">Auto-Simulate (every 5s)</label>
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Soil Moisture (%)</label>
+      <input type="number" step="0.1" min="0" max="100" id="manMoisture" class="form-control form-control-sm" value="45" />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Temp (°C)</label>
+      <input type="number" step="0.1" id="manTemp" class="form-control form-control-sm" value="26" />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Humidity (%)</label>
+      <input type="number" step="0.1" min="0" max="100" id="manHumidity" class="form-control form-control-sm" value="60" />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Rainfall (mm)</label>
+      <input type="number" step="0.1" min="0" id="manRain" class="form-control form-control-sm" value="0" />
+    </div>
+    <div class="col-md-4 d-grid">
+      <button type="button" class="btn btn-sm btn-agro" onclick="saveManualSensor()">
+        <i class="bi bi-save me-1"></i>Save Manual Reading
+      </button>
+    </div>
+  </div>
+  <div class="mt-2 pt-2 border-top small text-muted">
+    <strong>Future IoT Endpoint:</strong> <code>POST /api/sensor-data</code> &nbsp;|&nbsp; Header: <code>X-API-Key: agro-demo-key-2026</code>
   </div>
 </div>
 
@@ -43,7 +56,7 @@
     <div class="agro-kpi-card">
       <div class="d-flex justify-content-between align-items-center mb-1">
         <span class="text-muted small fw-medium">Soil Moisture</span>
-        <span class="simulated-pill">Simulated</span>
+        <span class="badge bg-primary-subtle text-primary-emphasis">Live</span>
       </div>
       <div class="fs-2 fw-bold text-primary" id="kpiMoisture">{{ latest.soil_moisture if latest else '--' }}%</div>
     </div>
@@ -52,7 +65,7 @@
     <div class="agro-kpi-card">
       <div class="d-flex justify-content-between align-items-center mb-1">
         <span class="text-muted small fw-medium">Temperature</span>
-        <span class="simulated-pill">Simulated</span>
+        <span class="badge bg-danger-subtle text-danger-emphasis">Live</span>
       </div>
       <div class="fs-2 fw-bold text-danger" id="kpiTemp">{{ latest.temperature if latest else '--' }}&deg;C</div>
     </div>
@@ -257,6 +270,36 @@
       clearInterval(autoSimTimer);
       autoSimTimer = null;
     }
+  }
+
+  async function fetchMonWeather() {
+    const city = document.getElementById("monCity").value.trim();
+    if (!city) return alert("Enter a city or village name.");
+    const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || "Weather fetch failed.");
+    document.getElementById("manTemp").value = data.temperature;
+    document.getElementById("manHumidity").value = data.humidity;
+    document.getElementById("manRain").value = data.rainfall;
+    document.getElementById("monWeatherStatus").innerHTML =
+      `Loaded live weather for <strong>${data.location}</strong>: ${data.temperature}°C, ${data.humidity}%, ${data.rainfall} mm.`;
+  }
+
+  async function saveManualSensor() {
+    const res = await fetch("{{ url_for('api_manual_sensor') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        soil_moisture: document.getElementById("manMoisture").value,
+        temperature: document.getElementById("manTemp").value,
+        humidity: document.getElementById("manHumidity").value,
+        rainfall: document.getElementById("manRain").value,
+        source: "manual"
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || "Could not save reading.");
+    location.reload();
   }
 </script>
 {% endblock %}

@@ -57,10 +57,10 @@
       </div>
       {% endif %}
       <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="badge bg-success-subtle text-success-emphasis">Software-Only Mode</span>
+        <span class="badge bg-success-subtle text-success-emphasis">Live Weather + ML</span>
       </div>
-      <div>Random Forest ML + SQLite</div>
-      <div>Simulated Telemetry Engine</div>
+      <div>Open-Meteo API + SQLite</div>
+      <div>IoT-Ready REST Endpoint</div>
     </div>
   </aside>
 
@@ -111,8 +111,8 @@
         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-secondary" title="Toggle Dark/Light Mode" aria-label="Toggle Dark Mode">
           <i class="bi bi-moon-stars"></i>
         </button>
-        <span class="simulated-pill">
-          <i class="bi bi-cpu"></i> Software-Only Simulation
+        <span class="badge bg-success-subtle text-success-emphasis px-2 py-2">
+          <i class="bi bi-cloud-check me-1"></i>Live Weather &amp; IoT Ready
         </span>
         <a href="{{ url_for('predict') }}" class="btn btn-sm btn-agro">
           <i class="bi bi-plus-circle me-1"></i>Predict Crop
